@@ -36,12 +36,14 @@ const options = document.querySelectorAll('[type="range"], [name="text"]');
 const speakButton = document.querySelector('#speak');
 const stopButton = document.querySelector('#stop');
 
-// Set initial text from the textarea
+// Set initial values explicitly
 msg.text = document.querySelector('[name="text"]').value;
+msg.rate = document.querySelector('[name="rate"]').value;
+msg.pitch = document.querySelector('[name="pitch"]').value;
 
 // 1. Populate the voices dropdown
 function populateVoices() {
-  voices = this.getVoices();
+  voices = speechSynthesis.getVoices();
 
   if (voices.length === 0) {
     voicesDropdown.innerHTML = `<option value="">No voices available</option>`;
@@ -49,7 +51,7 @@ function populateVoices() {
   }
 
   voicesDropdown.innerHTML = voices
-    .filter((voice) => voice.lang.includes('en')) // Optional: remove .filter() to show all languages
+    .filter((voice) => voice.lang.includes('en'))
     .map(
       (voice) =>
         `<option value="${voice.name}">${voice.name} (${voice.lang})</option>`
@@ -57,7 +59,7 @@ function populateVoices() {
     .join('');
 }
 
-// 2. Change the selected voice (and restart speech if currently speaking)
+// 2. Change the selected voice
 function setVoice() {
   msg.voice = voices.find((voice) => voice.name === this.value);
   toggle();
@@ -68,26 +70,30 @@ function toggle(startOver = true) {
   speechSynthesis.cancel();
 
   if (startOver) {
-    // Prevent speaking if the textarea is empty
     if (msg.text.trim() === '') return;
     speechSynthesis.speak(msg);
   }
 }
 
-// 4. Dynamically update rate, pitch, and text
+// 4. Explicitly update rate, pitch, and text
 function setOption() {
-  msg[this.name] = this.value;
+  if (this.name === 'rate') {
+    msg.rate = this.value;
+  } else if (this.name === 'pitch') {
+    msg.pitch = this.value;
+  } else if (this.name === 'text') {
+    msg.text = this.value;
+  }
   toggle();
 }
 
-// Event listeners
+// Call once immediately on load, and also when voices change
+populateVoices();
 speechSynthesis.addEventListener('voiceschanged', populateVoices);
 voicesDropdown.addEventListener('change', setVoice);
 options.forEach((option) => option.addEventListener('change', setOption));
 speakButton.addEventListener('click', toggle);
 stopButton.addEventListener('click', () => toggle(false));
-
-  //Your code goes here
 </script>
 
 </body>
