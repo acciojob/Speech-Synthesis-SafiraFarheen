@@ -30,11 +30,62 @@
 
 <script>
   const msg = new SpeechSynthesisUtterance();
-  let voices = [];
-  const voicesDropdown = document.querySelector('[name="voice"]');
-  const options = document.querySelectorAll('[type="range"], [name="text"]');
-  const speakButton = document.querySelector('#speak');
-  const stopButton = document.querySelector('#stop');
+let voices = [];
+const voicesDropdown = document.querySelector('[name="voice"]');
+const options = document.querySelectorAll('[type="range"], [name="text"]');
+const speakButton = document.querySelector('#speak');
+const stopButton = document.querySelector('#stop');
+
+// Set initial text from the textarea
+msg.text = document.querySelector('[name="text"]').value;
+
+// 1. Populate the voices dropdown
+function populateVoices() {
+  voices = this.getVoices();
+
+  if (voices.length === 0) {
+    voicesDropdown.innerHTML = `<option value="">No voices available</option>`;
+    return;
+  }
+
+  voicesDropdown.innerHTML = voices
+    .filter((voice) => voice.lang.includes('en')) // Optional: remove .filter() to show all languages
+    .map(
+      (voice) =>
+        `<option value="${voice.name}">${voice.name} (${voice.lang})</option>`
+    )
+    .join('');
+}
+
+// 2. Change the selected voice (and restart speech if currently speaking)
+function setVoice() {
+  msg.voice = voices.find((voice) => voice.name === this.value);
+  toggle();
+}
+
+// 3. Start or stop speech synthesis
+function toggle(startOver = true) {
+  speechSynthesis.cancel();
+
+  if (startOver) {
+    // Prevent speaking if the textarea is empty
+    if (msg.text.trim() === '') return;
+    speechSynthesis.speak(msg);
+  }
+}
+
+// 4. Dynamically update rate, pitch, and text
+function setOption() {
+  msg[this.name] = this.value;
+  toggle();
+}
+
+// Event listeners
+speechSynthesis.addEventListener('voiceschanged', populateVoices);
+voicesDropdown.addEventListener('change', setVoice);
+options.forEach((option) => option.addEventListener('change', setOption));
+speakButton.addEventListener('click', toggle);
+stopButton.addEventListener('click', () => toggle(false));
 
   //Your code goes here
 </script>
