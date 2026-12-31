@@ -29,17 +29,28 @@
     </div>
 
 <script>
-  const msg = new SpeechSynthesisUtterance();
+ const msg = new SpeechSynthesisUtterance();
 let voices = [];
 const voicesDropdown = document.querySelector('[name="voice"]');
 const options = document.querySelectorAll('[type="range"], [name="text"]');
 const speakButton = document.querySelector('#speak');
 const stopButton = document.querySelector('#stop');
+const textArea = document.querySelector('[name="text"]');
+const rateInput = document.querySelector('[name="rate"]');
+const pitchInput = document.querySelector('[name="pitch"]');
 
-// Set initial values explicitly
-msg.text = document.querySelector('[name="text"]').value;
-msg.rate = document.querySelector('[name="rate"]').value;
-msg.pitch = document.querySelector('[name="pitch"]').value;
+// Create a message element outside the dropdown for when no voices exist
+const noVoicesMsg = document.createElement('p');
+noVoicesMsg.id = 'no-voices-message';
+noVoicesMsg.textContent = 'No voices available in this browser.';
+noVoicesMsg.style.display = 'none';
+noVoicesMsg.style.color = 'red';
+voicesDropdown.insertAdjacentElement('afterend', noVoicesMsg);
+
+// Set initial values explicitly as numbers
+msg.text = textArea.value;
+msg.rate = parseFloat(rateInput.value) || 1;
+msg.pitch = parseFloat(pitchInput.value) || 1;
 
 // 1. Populate the voices dropdown
 function populateVoices() {
@@ -47,9 +58,11 @@ function populateVoices() {
 
   if (voices.length === 0) {
     voicesDropdown.innerHTML = `<option value="">No voices available</option>`;
+    noVoicesMsg.style.display = 'block';
     return;
   }
 
+  noVoicesMsg.style.display = 'none';
   voicesDropdown.innerHTML = voices
     .filter((voice) => voice.lang.includes('en'))
     .map(
@@ -69,31 +82,39 @@ function setVoice() {
 function toggle(startOver = true) {
   speechSynthesis.cancel();
 
-  if (startOver) {
-    if (msg.text.trim() === '') return;
-    speechSynthesis.speak(msg);
+  if (!startOver) return;
+
+  // Always check the latest textarea value before speaking
+  msg.text = textArea.value;
+  if (msg.text.trim() === '') {
+    return;
   }
+
+  speechSynthesis.speak(msg);
 }
 
 // 4. Explicitly update rate, pitch, and text
 function setOption() {
   if (this.name === 'rate') {
-    msg.rate = this.value;
+    msg.rate = parseFloat(this.value);
   } else if (this.name === 'pitch') {
-    msg.pitch = this.value;
+    msg.pitch = parseFloat(this.value);
   } else if (this.name === 'text') {
     msg.text = this.value;
   }
   toggle();
 }
 
-// Call once immediately on load, and also when voices change
+// Initialize voices immediately and on voiceschanged
 populateVoices();
 speechSynthesis.addEventListener('voiceschanged', populateVoices);
 voicesDropdown.addEventListener('change', setVoice);
 options.forEach((option) => option.addEventListener('change', setOption));
-speakButton.addEventListener('click', toggle);
-stopButton.addEventListener('click', () => toggle(false));
+speakButton.addEventListener('click', () => toggle(true));
+stopButton.addEventListener('click', () => {
+  speechSynthesis.cancel();
+  toggle(false);
+});
 </script>
 
 </body>
